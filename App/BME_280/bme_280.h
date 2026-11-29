@@ -1,0 +1,66 @@
+#ifndef BUSES_CPP_BME_280_H
+#define BUSES_CPP_BME_280_H
+#include "bme_280_reg.h"
+#include "I2C.h"
+
+enum class BME280_Status_t
+{
+    OK,
+    ERROR,
+    TIMEOUT,
+    BUS_BUSY,
+    WRONG_ID
+};
+
+template<typename bus_t>
+class bme_280
+{
+public:
+    bme_280(bus_t& bus, uint16_t bme_addr_7bit);
+
+    BME280_Status_t init(uint8_t hum_osrs, uint8_t press_osrs,
+                            uint8_t temp_osrs, uint8_t mode,
+                            uint8_t sb_time, uint8_t iir_filter);
+    BME280_Status_t reset();
+    BME280_Status_t read_burst(uint8_t& data);
+    BME280_Status_t read_temp(uint8_t& temp);
+    BME280_Status_t read_press(uint8_t& press);
+    BME280_Status_t read_hum(uint8_t& hum);
+    bool is_meas();
+    bool is_update();
+private:
+    static BME280_Status_t convert_status(Bus_status_t bus_status);
+    BME280_Status_t check_id();
+    BME280_Status_t config(uint8_t hum_osrs, uint8_t press_osrs,
+                            uint8_t temp_osrs, uint8_t mode,
+                            uint8_t sb_time, uint8_t iir_filter);
+    BME280_Status_t read_timm_param();
+    int32_t compensate_temp(int32_t adc_temp);
+    uint32_t compensate_press(int32_t adc_press);
+    uint32_t compensate_hum(int32_t adc_hum);
+
+    bus_t& bus_;
+    uint16_t bme_addr_7bit_;
+    int32_t t_fine = 0;
+
+    uint16_t    dig_T1 = 0;
+    int16_t     dig_T2 = 0;
+    int16_t     dig_T3 = 0;
+    uint16_t    dig_P1 = 0;
+    int16_t     dig_P2 = 0;
+    int16_t     dig_P3 = 0;
+    int16_t     dig_P4 = 0;
+    int16_t     dig_P5 = 0;
+    int16_t     dig_P6 = 0;
+    int16_t     dig_P7 = 0;
+    int16_t     dig_P8 = 0;
+    int16_t     dig_P9 = 0;
+    uint8_t     dig_H1 = 0;
+    int16_t     dig_H2 = 0;
+    uint8_t     dig_H3 = 0;
+    int16_t     dig_H4 = 0;
+    int16_t     dig_H5 = 0;
+    int8_t      dig_H6 = 0;
+};
+
+#endif //BUSES_CPP_BME_280_H

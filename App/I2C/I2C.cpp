@@ -25,29 +25,28 @@ I2C_bus::I2C_bus(I2C_HandleTypeDef& i2c_bus,
   GPIO_AF_(GPIO_AF)
 {}
 
-I2C_status_t I2C_bus::recovery()
+Bus_status_t I2C_bus::recovery()
 {
     HAL_I2C_DeInit(&i2c_bus_);
     pin_release();
-    I2C_status_t status;
+    Bus_status_t status;
     status = exec_recover_clock();
-    if (status != I2C_status_t::OK)
+    if (status != Bus_status_t::OK)
         return status;
 
     status = exec_stop_condition();
-    if (status != I2C_status_t::OK)
+    if (status != Bus_status_t::OK)
         return status;
 
     //restore pins and bus
     pin_restore();
     if (HAL_I2C_Init(&i2c_bus_) != HAL_OK)
-        return I2C_status_t::ERROR;
+        return Bus_status_t::ERROR;
 
-    return I2C_status_t::OK;
-
+    return Bus_status_t::OK;
 }
 
-I2C_status_t I2C_bus::transmit_it(uint16_t dev_addr, uint8_t* data, uint16_t length)
+Bus_status_t I2C_bus::transmit_it(uint16_t dev_addr, uint8_t* data, uint16_t length)
 {
     HAL_StatusTypeDef status;
     status = HAL_I2C_Master_Transmit_IT(&i2c_bus_, dev_addr << 1U, data, length);
@@ -55,14 +54,14 @@ I2C_status_t I2C_bus::transmit_it(uint16_t dev_addr, uint8_t* data, uint16_t len
 
 }
 
-I2C_status_t I2C_bus::receive_it(uint16_t dev_addr, uint8_t* data, uint16_t length)
+Bus_status_t I2C_bus::receive_it(uint16_t dev_addr, uint8_t* data, uint16_t length)
 {
     HAL_StatusTypeDef status;
     status = HAL_I2C_Master_Receive_IT(&i2c_bus_, dev_addr << 1U, data, length);
     return convert_status(status);
 }
 
-I2C_status_t I2C_bus::mem_write_it(uint16_t dev_addr, uint16_t mem_addr, uint8_t* data, uint16_t length)
+Bus_status_t I2C_bus::mem_write_it(uint16_t dev_addr, uint16_t mem_addr, uint8_t* data, uint16_t length)
 {
     HAL_StatusTypeDef status;
     status = HAL_I2C_Mem_Write_IT(&i2c_bus_, dev_addr << 1U, mem_addr,
@@ -71,11 +70,48 @@ I2C_status_t I2C_bus::mem_write_it(uint16_t dev_addr, uint16_t mem_addr, uint8_t
     return convert_status(status);
 }
 
-I2C_status_t I2C_bus::mem_read_it(uint16_t dev_addr, uint16_t mem_addr, uint8_t* data, uint16_t length)
+Bus_status_t I2C_bus::mem_read_it(uint16_t dev_addr, uint16_t mem_addr, uint8_t* data, uint16_t length)
 {
     HAL_StatusTypeDef status;
     status = HAL_I2C_Mem_Read_IT(&i2c_bus_, dev_addr << 1U, mem_addr,
                         I2C_MEMADD_SIZE_8BIT, data, length);
+
+    return convert_status(status);
+}
+Bus_status_t I2C_bus::transmit_poll(uint16_t dev_addr, uint8_t* data,
+                                uint16_t length, uint32_t timeout)
+{
+    HAL_StatusTypeDef status;
+    status = HAL_I2C_Master_Transmit(&i2c_bus_, dev_addr, data, length, timeout);
+
+    return convert_status(status);
+}
+
+Bus_status_t I2C_bus::receive_poll(uint16_t dev_addr, uint8_t* data,
+                            uint16_t length, uint32_t timeout)
+{
+    HAL_StatusTypeDef status;
+    status = HAL_I2C_Master_Receive(&i2c_bus_, dev_addr, data, length, timeout);
+
+    return convert_status(status);
+}
+
+Bus_status_t I2C_bus::mem_write_poll(uint16_t dev_addr, uint16_t mem_addr, uint8_t* data,
+                            uint16_t length, uint32_t timeout)
+{
+    HAL_StatusTypeDef status;
+    status = HAL_I2C_Mem_Write(&i2c_bus_, dev_addr, mem_addr,
+                    I2C_MEMADD_SIZE_8BIT, data, length, timeout);
+
+    return convert_status(status);
+}
+
+Bus_status_t I2C_bus::mem_read_poll(uint16_t dev_addr, uint16_t mem_addr, uint8_t* data,
+                            uint16_t length, uint32_t timeout)
+{
+    HAL_StatusTypeDef status;
+    status = HAL_I2C_Mem_Read(&i2c_bus_, dev_addr, mem_addr,
+                    I2C_MEMADD_SIZE_8BIT, data, length, timeout);
 
     return convert_status(status);
 }
@@ -118,7 +154,7 @@ void I2C_bus::pin_release()
     HAL_GPIO_Init(GPIO_sda_, &gpio);
 }
 
-I2C_status_t I2C_bus::exec_recover_clock()
+Bus_status_t I2C_bus::exec_recover_clock()
 {
     for (uint8_t i = 0U; i < 9U; i++)
     {
@@ -130,18 +166,18 @@ I2C_status_t I2C_bus::exec_recover_clock()
         {
             HAL_GPIO_WritePin(GPIO_scl_, scl_pin_, GPIO_PIN_SET);
             HAL_GPIO_WritePin(GPIO_sda_, sda_pin_, GPIO_PIN_SET);
-            return I2C_status_t::TIMEOUT;
+            return Bus_status_t::TIMEOUT;
         }
         HAL_GPIO_WritePin(GPIO_scl_, scl_pin_, GPIO_PIN_SET);
         recovery_tim_.blocking_delay(5);
     }
     if (HAL_GPIO_ReadPin(GPIO_sda_, sda_pin_) != GPIO_PIN_SET)
-        return I2C_status_t::ERROR;
+        return Bus_status_t::ERROR;
 
-    return I2C_status_t::OK;
+    return Bus_status_t::OK;
 }
 
-I2C_status_t I2C_bus::exec_stop_condition()
+Bus_status_t I2C_bus::exec_stop_condition()
 {
     HAL_GPIO_WritePin(GPIO_scl_, scl_pin_, GPIO_PIN_RESET);
     recovery_tim_.blocking_delay(5);
@@ -149,7 +185,7 @@ I2C_status_t I2C_bus::exec_stop_condition()
     {
         HAL_GPIO_WritePin(GPIO_scl_, scl_pin_, GPIO_PIN_SET);
         HAL_GPIO_WritePin(GPIO_sda_, sda_pin_, GPIO_PIN_SET);
-        return I2C_status_t::TIMEOUT;
+        return Bus_status_t::TIMEOUT;
     }
     HAL_GPIO_WritePin(GPIO_sda_, sda_pin_, GPIO_PIN_RESET);
     recovery_tim_.blocking_delay(5);
@@ -159,26 +195,26 @@ I2C_status_t I2C_bus::exec_stop_condition()
     {
         HAL_GPIO_WritePin(GPIO_scl_, scl_pin_, GPIO_PIN_SET);
         HAL_GPIO_WritePin(GPIO_sda_, sda_pin_, GPIO_PIN_SET);
-        return I2C_status_t::TIMEOUT;
+        return Bus_status_t::TIMEOUT;
     }
     HAL_GPIO_WritePin(GPIO_sda_, sda_pin_, GPIO_PIN_SET);
     recovery_tim_.blocking_delay(5);
 
     if (HAL_GPIO_ReadPin(GPIO_scl_, scl_pin_) != GPIO_PIN_SET ||
         HAL_GPIO_ReadPin(GPIO_sda_, sda_pin_) != GPIO_PIN_SET)
-        return I2C_status_t::ERROR;
+        return Bus_status_t::ERROR;
 
-    return I2C_status_t::OK;
+    return Bus_status_t::OK;
 }
 
-I2C_status_t I2C_bus::convert_status(HAL_StatusTypeDef hal_status)
+Bus_status_t I2C_bus::convert_status(HAL_StatusTypeDef hal_status)
 {
     switch (hal_status)
     {
-    case HAL_OK:        return I2C_status_t::OK;
-    case HAL_TIMEOUT:   return I2C_status_t::TIMEOUT;
-    case HAL_BUSY:      return I2C_status_t::BUSY;
-    case HAL_ERROR:     return I2C_status_t::ERROR;
-    default:            return I2C_status_t::ERROR;
+    case HAL_OK:        return Bus_status_t::OK;
+    case HAL_TIMEOUT:   return Bus_status_t::TIMEOUT;
+    case HAL_BUSY:      return Bus_status_t::BUSY;
+    case HAL_ERROR:     return Bus_status_t::ERROR;
+    default:            return Bus_status_t::ERROR;
     }
 }

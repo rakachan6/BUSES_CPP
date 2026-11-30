@@ -1,7 +1,6 @@
 #ifndef BUSES_CPP_BME_280_TPP
 #define BUSES_CPP_BME_280_TPP
 #include <cstdint>
-
 #include "bme_280.h"
 
 
@@ -31,7 +30,7 @@ BME280_Status_t bme_280<bus_t>::init(const uint8_t hum_osrs, const uint8_t press
 
     status = is_update();
     if (status != BME280_Status_t::OK)
-        return BME280_Status_t::ERROR;
+        return status;
 
     status = read_timm_param();
     if (status != BME280_Status_t::OK)

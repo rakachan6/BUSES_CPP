@@ -35,8 +35,7 @@ enable_language(C ASM)
 add_executable(${CMAKE_PROJECT_NAME}
         App/I2C/I2C.cpp
         App/Tim/tim.cpp
-        App/SWO/swo.c
-        App/BME_280/bme_280.cpp)
+        App/SWO/swo.c)
 
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)

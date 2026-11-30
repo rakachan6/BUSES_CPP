@@ -9,7 +9,9 @@ enum class BME280_Status_t
     ERROR,
     TIMEOUT,
     BUS_BUSY,
-    WRONG_ID
+    WRONG_ID,
+    UPDATING,
+    MEASURING
 };
 
 template<typename bus_t>
@@ -22,12 +24,12 @@ public:
                             uint8_t temp_osrs, uint8_t mode,
                             uint8_t sb_time, uint8_t iir_filter);
     BME280_Status_t reset();
-    BME280_Status_t read_burst(uint8_t& data);
+    BME280_Status_t read_burst(uint8_t (&data)[8]);
     BME280_Status_t read_temp(uint8_t& temp);
     BME280_Status_t read_press(uint8_t& press);
     BME280_Status_t read_hum(uint8_t& hum);
-    bool is_meas();
-    bool is_update();
+    BME280_Status_t is_meas();
+    BME280_Status_t is_update();
 private:
     static BME280_Status_t convert_status(Bus_status_t bus_status);
     BME280_Status_t check_id();
@@ -63,4 +65,5 @@ private:
     int8_t      dig_H6 = 0;
 };
 
+#include "bme_280.tpp"
 #endif //BUSES_CPP_BME_280_H

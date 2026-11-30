@@ -1,6 +1,9 @@
 #ifndef BUSES_CPP_BME_280_TPP
 #define BUSES_CPP_BME_280_TPP
+#include <cstdint>
+
 #include "bme_280.h"
+
 
 inline int16_t decode_signed12(uint16_t raw)
 {
@@ -26,7 +29,7 @@ BME280_Status_t bme_280<bus_t>::init(const uint8_t hum_osrs, const uint8_t press
     if (status != BME280_Status_t::OK)
         return status;
 
-    if (is_update() != true)
+    if (is_update() != false)
         return BME280_Status_t::ERROR;
 
     status = read_timm_param();
@@ -45,13 +48,14 @@ template <typename bus_t>
 BME280_Status_t bme_280<bus_t>::reset()
 {
     Bus_status_t status;
-    status = bus_.mem_write_poll(bme_addr_7bit_, RESET_ADDR, &RESET_CMD, 1U);
+    uint8_t reset_cmd = RESET_CMD;
+    status = bus_.mem_write_poll(bme_addr_7bit_, RESET_ADDR, &reset_cmd, 1U, 10U);
 
     return convert_status(status);
 }
 
 template <typename bus_t>
-BME280_Status_t bme_280<bus_t>::read_burst(uint8_t& data)
+BME280_Status_t bme_280<bus_t>::read_burst(uint8_t (&data)[8])
 {
     Bus_status_t status;
     status = bus_.mem_read_poll(bme_addr_7bit_, PRESSURE_ADDR, data, 8U, 100U);
@@ -87,27 +91,27 @@ BME280_Status_t bme_280<bus_t>::read_hum(uint8_t& hum)
 }
 
 template <typename bus_t>
-bool bme_280<bus_t>::is_meas()
+BME280_Status_t bme_280<bus_t>::is_meas()
 {
     Bus_status_t status;
     uint8_t data;
-    status = bus_.mem_read_poll(bme_addr_7bit_, STATUS_ADDR, data, 1U, 100U);
+    status = bus_.mem_read_poll(bme_addr_7bit_, STATUS_ADDR, &data, 1U, 100U);
     if (status != Bus_status_t::OK)
-        return false;
+        return convert_status(status);
 
-    return (data & STATUS_IS_MEAS)? true : false;
+    return (data & STATUS_IS_MEAS)? BME280_Status_t::OK : BME280_Status_t::MEASURING;
 }
 
 template<typename bus_t>
-bool bme_280<bus_t>::is_update()
+BME280_Status_t bme_280<bus_t>::is_update()
 {
     Bus_status_t status;
     uint8_t data;
-    status = bus_.mem_read_poll(bme_addr_7bit_, STATUS_ADDR, data, 1U, 100U);
+    status = bus_.mem_read_poll(bme_addr_7bit_, STATUS_ADDR, &data, 1U, 100U);
     if (status != Bus_status_t::OK)
-        return false;
+        return convert_status(status);
 
-    return (data & STATUS_IS_UPDATE)? true : false;
+    return (data & STATUS_IS_UPDATE)? BME280_Status_t::OK : BME280_Status_t::UPDATING;
 }
 
 template <typename bus_t>

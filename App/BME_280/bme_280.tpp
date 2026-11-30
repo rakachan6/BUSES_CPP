@@ -1,7 +1,11 @@
 #ifndef BUSES_CPP_BME_280_TPP
 #define BUSES_CPP_BME_280_TPP
-#include <cstdint>
 #include "bme_280.h"
+#include "bme_280_reg.h"
+
+#define TEMP_MEAS_BIT   (1 << 0)
+#define PRESS_MEAS_BIT  (1 << 1)
+#define HUM_MEAS_BIT    (1 << 2)
 
 
 inline int16_t decode_signed12(uint16_t raw)
@@ -55,6 +59,75 @@ BME280_Status_t bme_280<bus_t>::reset()
 }
 
 template <typename bus_t>
+BME280_Status_t bme_280<bus_t>::get_temp(double& temp_celc)
+{
+    if (!(measure_flag & TEMP_MEAS_BIT))
+        return BME280_Status_t::NOT_MEAS;
+
+    BME280_Status_t status;
+    if (is_meas() != BME280_Status_t::OK)
+        return BME280_Status_t::MEASURING;
+
+    uint8_t raw_temp[3];
+    status = read_temp(raw_temp);
+    if (status != BME280_Status_t::OK)
+        return status;
+
+    const int32_t adc_temp =
+        (int32_t{raw_temp[0]} << 12) |
+        (int32_t{raw_temp[1]} << 8)  |
+        (int32_t{raw_temp[2]} >> 4);
+    temp_celc = compensate_temp(adc_temp) / 100.0;
+
+    return BME280_Status_t::OK;
+}
+
+template <typename bus_t>
+BME280_Status_t bme_280<bus_t>::get_press(double& press_hPa)
+{
+    if (!(measure_flag & PRESS_MEAS_BIT))
+        return BME280_Status_t::NOT_MEAS;
+    BME280_Status_t status;
+    if (is_meas() != BME280_Status_t::OK)
+        return BME280_Status_t::MEASURING;
+
+    uint8_t raw_press[3];
+    status = read_press(raw_press);
+    if (status != BME280_Status_t::OK)
+        return status;
+
+    const int32_t adc_press =
+        (int32_t{raw_press[0]} << 12) |
+        (int32_t{raw_press[1]} << 8)  |
+        (int32_t{raw_press[2]} >> 4);
+    press_hPa = compensate_press(adc_press) / 100.0;
+
+    return BME280_Status_t::OK;
+}
+
+template <typename bus_t>
+BME280_Status_t bme_280<bus_t>::get_hum(double& hum_proc)
+{
+    if (!(measure_flag & HUM_MEAS_BIT))
+        return BME280_Status_t::NOT_MEAS;
+    BME280_Status_t status;
+    if (is_meas() != BME280_Status_t::OK)
+        return BME280_Status_t::MEASURING;
+
+    uint8_t raw_hum[2];
+    status = read_hum(raw_hum);
+    if (status != BME280_Status_t::OK)
+        return status;
+
+    const int32_t adc_hum =
+        (int32_t{raw_hum[0]} << 8) |
+        (int32_t{raw_hum[1]});
+    hum_proc = compensate_hum(adc_hum) / 100.0;
+
+    return BME280_Status_t::OK;
+}
+
+template <typename bus_t>
 BME280_Status_t bme_280<bus_t>::read_burst(uint8_t (&data)[8])
 {
     Bus_status_t status;
@@ -64,7 +137,7 @@ BME280_Status_t bme_280<bus_t>::read_burst(uint8_t (&data)[8])
 }
 
 template <typename bus_t>
-BME280_Status_t bme_280<bus_t>::read_temp(uint8_t& temp)
+BME280_Status_t bme_280<bus_t>::read_temp(uint8_t (&temp)[3])
 {
     Bus_status_t status;
     status = bus_.mem_read_poll(bme_addr_7bit_, TEMPERATURE_ADDR, temp, 3U, 100U);
@@ -73,7 +146,7 @@ BME280_Status_t bme_280<bus_t>::read_temp(uint8_t& temp)
 }
 
 template <typename bus_t>
-BME280_Status_t bme_280<bus_t>::read_press(uint8_t& press)
+BME280_Status_t bme_280<bus_t>::read_press(uint8_t (&press)[3])
 {
     Bus_status_t status;
     status = bus_.mem_read_poll(bme_addr_7bit_, PRESSURE_ADDR, press, 3U, 100U);
@@ -82,7 +155,7 @@ BME280_Status_t bme_280<bus_t>::read_press(uint8_t& press)
 }
 
 template <typename bus_t>
-BME280_Status_t bme_280<bus_t>::read_hum(uint8_t& hum)
+BME280_Status_t bme_280<bus_t>::read_hum(uint8_t (&hum)[2])
 {
     Bus_status_t status;
     status = bus_.mem_read_poll(bme_addr_7bit_, HUMIDITY_ADDR, hum, 2U, 100U);
@@ -156,6 +229,14 @@ BME280_Status_t bme_280<bus_t>::config(const uint8_t hum_osrs, const uint8_t pre
     };
     Bus_status_t status;
     status = bus_.transmit_poll(bme_addr_7bit_, init_data, sizeof(init_data), 500U);
+
+    if (temp_osrs)
+        measure_flag |= TEMP_MEAS_BIT;
+    if (press_osrs)
+        measure_flag |= PRESS_MEAS_BIT;
+    if (hum_osrs)
+        measure_flag |= HUM_MEAS_BIT;
+
 
     return convert_status(status);
 }

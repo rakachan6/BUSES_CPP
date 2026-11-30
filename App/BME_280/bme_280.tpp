@@ -29,7 +29,8 @@ BME280_Status_t bme_280<bus_t>::init(const uint8_t hum_osrs, const uint8_t press
     if (status != BME280_Status_t::OK)
         return status;
 
-    if (is_update() != BME280_Status_t::UPDATING)
+    status = is_update();
+    if (status != BME280_Status_t::OK)
         return BME280_Status_t::ERROR;
 
     status = read_timm_param();

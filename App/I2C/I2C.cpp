@@ -82,7 +82,7 @@ Bus_status_t I2C_bus::transmit_poll(uint16_t dev_addr, uint8_t* data,
                                 uint16_t length, uint32_t timeout)
 {
     HAL_StatusTypeDef status;
-    status = HAL_I2C_Master_Transmit(&i2c_bus_, dev_addr, data, length, timeout);
+    status = HAL_I2C_Master_Transmit(&i2c_bus_, dev_addr << 1U, data, length, timeout);
 
     return convert_status(status);
 }
@@ -91,7 +91,7 @@ Bus_status_t I2C_bus::receive_poll(uint16_t dev_addr, uint8_t* data,
                             uint16_t length, uint32_t timeout)
 {
     HAL_StatusTypeDef status;
-    status = HAL_I2C_Master_Receive(&i2c_bus_, dev_addr, data, length, timeout);
+    status = HAL_I2C_Master_Receive(&i2c_bus_, dev_addr << 1U, data, length, timeout);
 
     return convert_status(status);
 }
@@ -100,7 +100,7 @@ Bus_status_t I2C_bus::mem_write_poll(uint16_t dev_addr, uint16_t mem_addr, uint8
                             uint16_t length, uint32_t timeout)
 {
     HAL_StatusTypeDef status;
-    status = HAL_I2C_Mem_Write(&i2c_bus_, dev_addr, mem_addr,
+    status = HAL_I2C_Mem_Write(&i2c_bus_, dev_addr << 1U, mem_addr,
                     I2C_MEMADD_SIZE_8BIT, data, length, timeout);
 
     return convert_status(status);
@@ -110,7 +110,7 @@ Bus_status_t I2C_bus::mem_read_poll(uint16_t dev_addr, uint16_t mem_addr, uint8_
                             uint16_t length, uint32_t timeout)
 {
     HAL_StatusTypeDef status;
-    status = HAL_I2C_Mem_Read(&i2c_bus_, dev_addr, mem_addr,
+    status = HAL_I2C_Mem_Read(&i2c_bus_, dev_addr << 1, mem_addr,
                     I2C_MEMADD_SIZE_8BIT, data, length, timeout);
 
     return convert_status(status);

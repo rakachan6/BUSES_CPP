@@ -2,7 +2,7 @@
 #define BUSES_CPP_BME_280_REG_H
 #include "cstdint"
 
-constexpr uint8_t   BME280_7BIT_ADDR = 0x67;
+constexpr uint8_t   BME280_7BIT_ADDR = 0x76;
 
 constexpr uint8_t   T1_ADDR = 0x88;
 constexpr uint8_t   T2_ADDR = 0x8A;
@@ -35,7 +35,7 @@ constexpr uint8_t   HUMIDITY_ADDR       = 0xFD;
 
 constexpr uint8_t   ID_VAL          = 0x60;
 
-constexpr uint8_t   RESET_CMD       = 0x00;
+constexpr uint8_t   RESET_CMD       = 0xB6;
 
 constexpr uint8_t   HUM_OSRS_0      = 0x00;
 constexpr uint8_t   HUM_OSRS_1      = 0x01;

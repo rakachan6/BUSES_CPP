@@ -29,7 +29,7 @@ BME280_Status_t bme_280<bus_t>::init(const uint8_t hum_osrs, const uint8_t press
     if (status != BME280_Status_t::OK)
         return status;
 
-    if (is_update() != false)
+    if (is_update() != BME280_Status_t::UPDATING)
         return BME280_Status_t::ERROR;
 
     status = read_timm_param();
@@ -99,7 +99,7 @@ BME280_Status_t bme_280<bus_t>::is_meas()
     if (status != Bus_status_t::OK)
         return convert_status(status);
 
-    return (data & STATUS_IS_MEAS)? BME280_Status_t::OK : BME280_Status_t::MEASURING;
+    return (data & STATUS_IS_MEAS)? BME280_Status_t::MEASURING : BME280_Status_t::OK;
 }
 
 template<typename bus_t>
@@ -111,7 +111,7 @@ BME280_Status_t bme_280<bus_t>::is_update()
     if (status != Bus_status_t::OK)
         return convert_status(status);
 
-    return (data & STATUS_IS_UPDATE)? BME280_Status_t::OK : BME280_Status_t::UPDATING;
+    return (data & STATUS_IS_UPDATE)? BME280_Status_t::UPDATING : BME280_Status_t::OK;
 }
 
 template <typename bus_t>
@@ -134,7 +134,7 @@ BME280_Status_t bme_280<bus_t>::check_id()
     Bus_status_t status;
     uint8_t received_id;
 
-    status = bus_.receive_poll(bme_addr_7bit_, ID_ADDR, &received_id, 1U, 100U);
+    status = bus_.mem_read_poll(bme_addr_7bit_, ID_ADDR, &received_id, 1U, 100U);
     if (status != Bus_status_t::OK)
         return convert_status(status);
 

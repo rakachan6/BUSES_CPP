@@ -37,7 +37,7 @@ BME280_Status_t bme_280<bus_t>::init(const uint8_t hum_osrs, const uint8_t press
     if (status != BME280_Status_t::OK)
         return status;
 
-    status = read_timm_param();
+    status = read_calibration();
     if (status != BME280_Status_t::OK)
         return status;
 
@@ -130,33 +130,6 @@ BME280_Status_t bme_280<bus_t>::read_burst(uint8_t (&data)[8])
 {
     Bus_status_t status;
     status = bus_.mem_read_poll(bme_addr_7bit_, PRESSURE_ADDR, data, 8U, 100U);
-
-    return convert_status(status);
-}
-
-template <typename bus_t>
-BME280_Status_t bme_280<bus_t>::read_temp(uint8_t (&temp)[3])
-{
-    Bus_status_t status;
-    status = bus_.mem_read_poll(bme_addr_7bit_, TEMPERATURE_ADDR, temp, 3U, 100U);
-
-    return convert_status(status);
-}
-
-template <typename bus_t>
-BME280_Status_t bme_280<bus_t>::read_press(uint8_t (&press)[3])
-{
-    Bus_status_t status;
-    status = bus_.mem_read_poll(bme_addr_7bit_, PRESSURE_ADDR, press, 3U, 100U);
-
-    return convert_status(status);
-}
-
-template <typename bus_t>
-BME280_Status_t bme_280<bus_t>::read_hum(uint8_t (&hum)[2])
-{
-    Bus_status_t status;
-    status = bus_.mem_read_poll(bme_addr_7bit_, HUMIDITY_ADDR, hum, 2U, 100U);
 
     return convert_status(status);
 }
@@ -294,7 +267,7 @@ BME280_Status_t bme_280<bus_t>::config(const uint8_t hum_osrs, const uint8_t pre
 }
 
 template <typename bus_t>
-BME280_Status_t bme_280<bus_t>::read_timm_param()
+BME280_Status_t bme_280<bus_t>::read_calibration()
 {
     uint8_t data[26];
     Bus_status_t status;

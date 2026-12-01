@@ -45,6 +45,8 @@ BME280_Status_t bme_280<bus_t>::init(const uint8_t hum_osrs, const uint8_t press
     if (status != BME280_Status_t::OK)
         return status;
 
+    status = make_meas();
+
     return status;
 }
 
@@ -107,6 +109,8 @@ BME280_Status_t bme_280<bus_t>::make_meas()
         return status;
 
     status = read_burst(raw_data_);
+    if (status != BME280_Status_t::OK)
+        return status;
 
     //update t_fine value
     update_temp();
@@ -177,7 +181,7 @@ BME280_Status_t bme_280<bus_t>::update_press()
         (static_cast<int32_t>(raw_data_[0] << 12)) |
         (static_cast<int32_t>(raw_data_[1] << 4)) |
         (static_cast<int32_t>(raw_data_[2] >> 4));
-    last_press_ = compensate_press(adc_press) / 256.0;
+    last_press_ = compensate_press(adc_press) / 100.0;
 
     return BME280_Status_t::OK;
 }
@@ -192,7 +196,7 @@ BME280_Status_t bme_280<bus_t>::update_hum()
         (static_cast<int32_t>(raw_data_[6] << 8)) |
         (static_cast<int32_t>(raw_data_[7]));
 
-    last_press_ = compensate_hum(adc_hum) / 1024.0;
+    last_hum_ = compensate_hum(adc_hum) / 1024.0;
 
     return BME280_Status_t::OK;
 }

@@ -64,20 +64,11 @@ BME280_Status_t bme_280<bus_t>::get_temp(double& temp_celc)
     if (!(measure_flag & TEMP_MEAS_BIT))
         return BME280_Status_t::NOT_MEAS;
 
-    BME280_Status_t status;
-    if (is_meas() != BME280_Status_t::OK)
-        return BME280_Status_t::MEASURING;
-
-    uint8_t raw_temp[3];
-    status = read_temp(raw_temp);
-    if (status != BME280_Status_t::OK)
-        return status;
-
     const int32_t adc_temp =
-        (int32_t{raw_temp[0]} << 12) |
-        (int32_t{raw_temp[1]} << 8)  |
-        (int32_t{raw_temp[2]} >> 4);
-    temp_celc = compensate_temp(adc_temp) / 100.0;
+        (static_cast<int32_t>(raw_data[3] << 12)) |
+        (static_cast<int32_t>(raw_data[4] << 4)) |
+        (static_cast<int32_t>(raw_data[5] >> 4));
+    temp_celc = compensate_temp(adc_temp) / 256.0;
 
     return BME280_Status_t::OK;
 }
@@ -87,20 +78,12 @@ BME280_Status_t bme_280<bus_t>::get_press(double& press_hPa)
 {
     if (!(measure_flag & PRESS_MEAS_BIT))
         return BME280_Status_t::NOT_MEAS;
-    BME280_Status_t status;
-    if (is_meas() != BME280_Status_t::OK)
-        return BME280_Status_t::MEASURING;
-
-    uint8_t raw_press[3];
-    status = read_press(raw_press);
-    if (status != BME280_Status_t::OK)
-        return status;
 
     const int32_t adc_press =
-        (int32_t{raw_press[0]} << 12) |
-        (int32_t{raw_press[1]} << 8)  |
-        (int32_t{raw_press[2]} >> 4);
-    press_hPa = compensate_press(adc_press) / 100.0;
+        (static_cast<int32_t>(raw_data[0] << 12)) |
+        (static_cast<int32_t>(raw_data[1] << 4)) |
+        (static_cast<int32_t>(raw_data[2] >> 4));
+    press_hPa = compensate_press(adc_press) / 1024.0;
 
     return BME280_Status_t::OK;
 }
@@ -110,21 +93,27 @@ BME280_Status_t bme_280<bus_t>::get_hum(double& hum_proc)
 {
     if (!(measure_flag & HUM_MEAS_BIT))
         return BME280_Status_t::NOT_MEAS;
-    BME280_Status_t status;
-    if (is_meas() != BME280_Status_t::OK)
-        return BME280_Status_t::MEASURING;
-
-    uint8_t raw_hum[2];
-    status = read_hum(raw_hum);
-    if (status != BME280_Status_t::OK)
-        return status;
 
     const int32_t adc_hum =
-        (int32_t{raw_hum[0]} << 8) |
-        (int32_t{raw_hum[1]});
+        (static_cast<int32_t>(raw_data[6] << 8)) |
+        (static_cast<int32_t>(raw_data[7]));
+
     hum_proc = compensate_hum(adc_hum) / 100.0;
 
     return BME280_Status_t::OK;
+}
+
+template<typename bus_t>
+BME280_Status_t bme_280<bus_t>::make_meas()
+{
+    BME280_Status_t status;
+    status = is_meas();
+    if (status != BME280_Status_t::OK)
+        return status;
+
+    status = read_burst(raw_data);
+
+    return status;
 }
 
 template <typename bus_t>
@@ -230,12 +219,18 @@ BME280_Status_t bme_280<bus_t>::config(const uint8_t hum_osrs, const uint8_t pre
     Bus_status_t status;
     status = bus_.transmit_poll(bme_addr_7bit_, init_data, sizeof(init_data), 500U);
 
-    if (temp_osrs)
-        measure_flag |= TEMP_MEAS_BIT;
-    if (press_osrs)
-        measure_flag |= PRESS_MEAS_BIT;
-    if (hum_osrs)
-        measure_flag |= HUM_MEAS_BIT;
+    (temp_osrs) ?
+        measure_flag |= TEMP_MEAS_BIT :
+        measure_flag &= ~(TEMP_MEAS_BIT);
+
+
+    (press_osrs) ?
+        measure_flag |= PRESS_MEAS_BIT :
+        measure_flag &= ~(PRESS_MEAS_BIT);
+
+    (hum_osrs) ?
+        measure_flag |= HUM_MEAS_BIT :
+        measure_flag &= ~(HUM_MEAS_BIT);
 
 
     return convert_status(status);

@@ -27,6 +27,7 @@ public:
     BME280_Status_t get_temp(double& temp_celc);
     BME280_Status_t get_press(double& press_hPa);
     BME280_Status_t get_hum(double& hum_proc);
+    BME280_Status_t make_meas();
     BME280_Status_t is_meas();
     BME280_Status_t is_update();
 private:
@@ -46,6 +47,7 @@ private:
 
     bus_t& bus_;
     uint16_t bme_addr_7bit_;
+    uint8_t raw_data[8] ={0};
     int32_t t_fine = 0;
     uint8_t measure_flag = 0;
 

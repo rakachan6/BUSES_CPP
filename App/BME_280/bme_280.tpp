@@ -6,6 +6,7 @@
 #define TEMP_MEAS_BIT   (1 << 0)
 #define PRESS_MEAS_BIT  (1 << 1)
 #define HUM_MEAS_BIT    (1 << 2)
+#define MEAS_OCCURED    (1 << 7)
 
 
 inline int16_t decode_signed12(uint16_t raw)
@@ -42,10 +43,6 @@ BME280_Status_t bme_280<bus_t>::init(const uint8_t hum_osrs, const uint8_t press
 
     status = config(hum_osrs, press_osrs, temp_osrs,
                     mode, sb_time, iir_filter);
-    if (status != BME280_Status_t::OK)
-        return status;
-
-    status = make_meas();
 
     return status;
 }
@@ -68,6 +65,8 @@ BME280_Status_t bme_280<bus_t>::get_temp(double& temp_celc)
 {
     if (!(measure_flag_ & TEMP_MEAS_BIT))
         return BME280_Status_t::NOT_MEAS;
+    if (!(measure_flag_ & MEAS_OCCURED))
+        return BME280_Status_t::MEASURING;
 
     temp_celc = last_temp_;
 
@@ -79,6 +78,8 @@ BME280_Status_t bme_280<bus_t>::get_press(double& press_hPa)
 {
     if (!(measure_flag_ & PRESS_MEAS_BIT))
         return BME280_Status_t::NOT_MEAS;
+    if (!(measure_flag_ & MEAS_OCCURED))
+        return BME280_Status_t::MEASURING;
 
     press_hPa = last_press_;
 
@@ -90,6 +91,8 @@ BME280_Status_t bme_280<bus_t>::get_hum(double& hum_proc)
 {
     if (!(measure_flag_ & HUM_MEAS_BIT))
         return BME280_Status_t::NOT_MEAS;
+    if (!(measure_flag_ & MEAS_OCCURED))
+        return BME280_Status_t::MEASURING;
 
     hum_proc = last_hum_;
 
@@ -116,6 +119,8 @@ BME280_Status_t bme_280<bus_t>::make_meas()
     update_temp();
     update_press();
     update_hum();
+
+    measure_flag_ |= MEAS_OCCURED;
 
     return status;
 }
@@ -268,6 +273,8 @@ BME280_Status_t bme_280<bus_t>::config(const uint8_t hum_osrs, const uint8_t pre
     Bus_status_t status;
     status = bus_.transmit_poll(bme_addr_7bit_, init_data, sizeof(init_data), 500U);
 
+    measure_flag_ &= ~(MEAS_OCCURED);
+
     (temp_osrs) ?
         measure_flag_ |= TEMP_MEAS_BIT :
         measure_flag_ &= ~(TEMP_MEAS_BIT);
@@ -280,7 +287,6 @@ BME280_Status_t bme_280<bus_t>::config(const uint8_t hum_osrs, const uint8_t pre
     (hum_osrs) ?
         measure_flag_ |= HUM_MEAS_BIT :
         measure_flag_ &= ~(HUM_MEAS_BIT);
-
 
     return convert_status(status);
 }

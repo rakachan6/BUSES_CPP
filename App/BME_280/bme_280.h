@@ -11,7 +11,8 @@ enum class BME280_Status_t
     WRONG_ID,
     UPDATING,
     MEASURING,
-    NOT_MEAS
+    NOT_MEAS,
+    NO_SAMPLE
 };
 
 template<typename bus_t>

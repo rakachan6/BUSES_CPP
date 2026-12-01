@@ -66,7 +66,7 @@ BME280_Status_t bme_280<bus_t>::get_temp(double& temp_celc)
     if (!(measure_flag_ & TEMP_MEAS_BIT))
         return BME280_Status_t::NOT_MEAS;
     if (!(measure_flag_ & MEAS_OCCURED))
-        return BME280_Status_t::MEASURING;
+        return BME280_Status_t::NO_SAMPLE;
 
     temp_celc = last_temp_;
 
@@ -79,7 +79,7 @@ BME280_Status_t bme_280<bus_t>::get_press(double& press_hPa)
     if (!(measure_flag_ & PRESS_MEAS_BIT))
         return BME280_Status_t::NOT_MEAS;
     if (!(measure_flag_ & MEAS_OCCURED))
-        return BME280_Status_t::MEASURING;
+        return BME280_Status_t::NO_SAMPLE;
 
     press_hPa = last_press_;
 
@@ -92,7 +92,7 @@ BME280_Status_t bme_280<bus_t>::get_hum(double& hum_proc)
     if (!(measure_flag_ & HUM_MEAS_BIT))
         return BME280_Status_t::NOT_MEAS;
     if (!(measure_flag_ & MEAS_OCCURED))
-        return BME280_Status_t::MEASURING;
+        return BME280_Status_t::NO_SAMPLE;
 
     hum_proc = last_hum_;
 
@@ -272,6 +272,8 @@ BME280_Status_t bme_280<bus_t>::config(const uint8_t hum_osrs, const uint8_t pre
     };
     Bus_status_t status;
     status = bus_.transmit_poll(bme_addr_7bit_, init_data, sizeof(init_data), 500U);
+    if (status != Bus_status_t::OK)
+        return convert_status(status);
 
     measure_flag_ &= ~(MEAS_OCCURED);
 
@@ -288,7 +290,7 @@ BME280_Status_t bme_280<bus_t>::config(const uint8_t hum_osrs, const uint8_t pre
         measure_flag_ |= HUM_MEAS_BIT :
         measure_flag_ &= ~(HUM_MEAS_BIT);
 
-    return convert_status(status);
+    return BME280_Status_t::OK;
 }
 
 template <typename bus_t>

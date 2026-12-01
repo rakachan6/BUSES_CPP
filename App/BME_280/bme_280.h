@@ -41,15 +41,21 @@ private:
     BME280_Status_t read_temp(uint8_t (&temp)[3]);
     BME280_Status_t read_press(uint8_t (&press)[3]);
     BME280_Status_t read_hum(uint8_t (&hum)[2]);
+    BME280_Status_t update_temp();
+    BME280_Status_t update_press();
+    BME280_Status_t update_hum();
     int32_t compensate_temp(int32_t adc_temp);
     uint32_t compensate_press(int32_t adc_press);
     uint32_t compensate_hum(int32_t adc_hum);
 
+    double last_temp_ = 0;
+    double last_press_ = 0;
+    double last_hum_ = 0;
     bus_t& bus_;
     uint16_t bme_addr_7bit_;
-    uint8_t raw_data[8] ={0};
-    int32_t t_fine = 0;
-    uint8_t measure_flag = 0;
+    uint8_t raw_data_[8] ={0};
+    int32_t t_fine_ = 0;
+    uint8_t measure_flag_ = 0;
 
     uint16_t    dig_T1 = 0;
     int16_t     dig_T2 = 0;

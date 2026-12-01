@@ -54,21 +54,20 @@ BME280_Status_t bme_280<bus_t>::reset()
     Bus_status_t status;
     uint8_t reset_cmd = RESET_CMD;
     status = bus_.mem_write_poll(bme_addr_7bit_, RESET_ADDR, &reset_cmd, 1U, 10U);
+    if (status != Bus_status_t::OK)
+        return convert_status(status);
 
-    return convert_status(status);
+    measure_flag_ = 0;
+    return BME280_Status_t::OK;
 }
 
 template <typename bus_t>
 BME280_Status_t bme_280<bus_t>::get_temp(double& temp_celc)
 {
-    if (!(measure_flag & TEMP_MEAS_BIT))
+    if (!(measure_flag_ & TEMP_MEAS_BIT))
         return BME280_Status_t::NOT_MEAS;
 
-    const int32_t adc_temp =
-        (static_cast<int32_t>(raw_data[3] << 12)) |
-        (static_cast<int32_t>(raw_data[4] << 4)) |
-        (static_cast<int32_t>(raw_data[5] >> 4));
-    temp_celc = compensate_temp(adc_temp) / 256.0;
+    temp_celc = last_temp_;
 
     return BME280_Status_t::OK;
 }
@@ -76,14 +75,10 @@ BME280_Status_t bme_280<bus_t>::get_temp(double& temp_celc)
 template <typename bus_t>
 BME280_Status_t bme_280<bus_t>::get_press(double& press_hPa)
 {
-    if (!(measure_flag & PRESS_MEAS_BIT))
+    if (!(measure_flag_ & PRESS_MEAS_BIT))
         return BME280_Status_t::NOT_MEAS;
 
-    const int32_t adc_press =
-        (static_cast<int32_t>(raw_data[0] << 12)) |
-        (static_cast<int32_t>(raw_data[1] << 4)) |
-        (static_cast<int32_t>(raw_data[2] >> 4));
-    press_hPa = compensate_press(adc_press) / 1024.0;
+    press_hPa = last_press_;
 
     return BME280_Status_t::OK;
 }
@@ -91,14 +86,10 @@ BME280_Status_t bme_280<bus_t>::get_press(double& press_hPa)
 template <typename bus_t>
 BME280_Status_t bme_280<bus_t>::get_hum(double& hum_proc)
 {
-    if (!(measure_flag & HUM_MEAS_BIT))
+    if (!(measure_flag_ & HUM_MEAS_BIT))
         return BME280_Status_t::NOT_MEAS;
 
-    const int32_t adc_hum =
-        (static_cast<int32_t>(raw_data[6] << 8)) |
-        (static_cast<int32_t>(raw_data[7]));
-
-    hum_proc = compensate_hum(adc_hum) / 100.0;
+    hum_proc = last_hum_;
 
     return BME280_Status_t::OK;
 }
@@ -106,12 +97,21 @@ BME280_Status_t bme_280<bus_t>::get_hum(double& hum_proc)
 template<typename bus_t>
 BME280_Status_t bme_280<bus_t>::make_meas()
 {
+    //to correct obtain t_fine value
+    if (!(measure_flag_ & TEMP_MEAS_BIT))
+        return BME280_Status_t::NOT_MEAS;
+
     BME280_Status_t status;
     status = is_meas();
     if (status != BME280_Status_t::OK)
         return status;
 
-    status = read_burst(raw_data);
+    status = read_burst(raw_data_);
+
+    //update t_fine value
+    update_temp();
+    update_press();
+    update_hum();
 
     return status;
 }
@@ -150,6 +150,51 @@ BME280_Status_t bme_280<bus_t>::read_hum(uint8_t (&hum)[2])
     status = bus_.mem_read_poll(bme_addr_7bit_, HUMIDITY_ADDR, hum, 2U, 100U);
 
     return convert_status(status);
+}
+
+template <typename bus_t>
+BME280_Status_t bme_280<bus_t>::update_temp()
+{
+    if (!(measure_flag_ & TEMP_MEAS_BIT))
+        return BME280_Status_t::NOT_MEAS;
+
+    const int32_t adc_temp =
+        (static_cast<int32_t>(raw_data_[3] << 12)) |
+        (static_cast<int32_t>(raw_data_[4] << 4)) |
+        (static_cast<int32_t>(raw_data_[5] >> 4));
+    last_temp_ = compensate_temp(adc_temp) / 100.0;
+
+    return BME280_Status_t::OK;
+}
+
+template <typename bus_t>
+BME280_Status_t bme_280<bus_t>::update_press()
+{
+    if (!(measure_flag_ & PRESS_MEAS_BIT))
+        return BME280_Status_t::NOT_MEAS;
+
+    const int32_t adc_press =
+        (static_cast<int32_t>(raw_data_[0] << 12)) |
+        (static_cast<int32_t>(raw_data_[1] << 4)) |
+        (static_cast<int32_t>(raw_data_[2] >> 4));
+    last_press_ = compensate_press(adc_press) / 256.0;
+
+    return BME280_Status_t::OK;
+}
+
+template <typename bus_t>
+BME280_Status_t bme_280<bus_t>::update_hum()
+{
+    if (!(measure_flag_ & HUM_MEAS_BIT))
+        return BME280_Status_t::NOT_MEAS;
+
+    const int32_t adc_hum =
+        (static_cast<int32_t>(raw_data_[6] << 8)) |
+        (static_cast<int32_t>(raw_data_[7]));
+
+    last_press_ = compensate_hum(adc_hum) / 1024.0;
+
+    return BME280_Status_t::OK;
 }
 
 template <typename bus_t>
@@ -220,17 +265,17 @@ BME280_Status_t bme_280<bus_t>::config(const uint8_t hum_osrs, const uint8_t pre
     status = bus_.transmit_poll(bme_addr_7bit_, init_data, sizeof(init_data), 500U);
 
     (temp_osrs) ?
-        measure_flag |= TEMP_MEAS_BIT :
-        measure_flag &= ~(TEMP_MEAS_BIT);
+        measure_flag_ |= TEMP_MEAS_BIT :
+        measure_flag_ &= ~(TEMP_MEAS_BIT);
 
 
     (press_osrs) ?
-        measure_flag |= PRESS_MEAS_BIT :
-        measure_flag &= ~(PRESS_MEAS_BIT);
+        measure_flag_ |= PRESS_MEAS_BIT :
+        measure_flag_ &= ~(PRESS_MEAS_BIT);
 
     (hum_osrs) ?
-        measure_flag |= HUM_MEAS_BIT :
-        measure_flag &= ~(HUM_MEAS_BIT);
+        measure_flag_ |= HUM_MEAS_BIT :
+        measure_flag_ &= ~(HUM_MEAS_BIT);
 
 
     return convert_status(status);
@@ -284,8 +329,8 @@ int32_t bme_280<bus_t>::compensate_temp(int32_t adc_temp)
     var1 = ((((adc_temp>>3) - (static_cast<int32_t>(dig_T1)<<1))) * static_cast<int32_t>(dig_T2)) >> 11;
     var2 = (((((adc_temp>>4) - static_cast<int32_t>(dig_T1)) * ((adc_temp>>4) -
         static_cast<int32_t>(dig_T1))) >> 12) * static_cast<int32_t>(dig_T3)) >> 14;
-    t_fine = var1 + var2;
-    T = (t_fine * 5 + 128) >> 8;
+    t_fine_ = var1 + var2;
+    T = (t_fine_ * 5 + 128) >> 8;
     return T;
 }
 
@@ -294,7 +339,7 @@ uint32_t bme_280<bus_t>::compensate_press(int32_t adc_press)
 {
     int32_t var1, var2;
     uint32_t p;
-    var1 = (t_fine >> 1) - static_cast<int32_t>(64000);
+    var1 = (t_fine_ >> 1) - static_cast<int32_t>(64000);
     var2 = (((var1 >> 2) * (var1 >> 2)) >> 11 ) * static_cast<int32_t>(dig_P6);
     var2 = var2 + ((var1 * static_cast<int32_t>(dig_P5)) << 1);
     var2 = (var2 >> 2) + (static_cast<int32_t>(dig_P4) << 16);
@@ -324,7 +369,7 @@ template <typename bus_t>
 uint32_t bme_280<bus_t>::compensate_hum(int32_t adc_hum)
 {
     int32_t v_x1_u32r;
-    v_x1_u32r = (t_fine - static_cast<int32_t>(76800));
+    v_x1_u32r = (t_fine_ - static_cast<int32_t>(76800));
     v_x1_u32r = (((((adc_hum << 14) - (static_cast<int32_t>(dig_H4) << 20) - (static_cast<int32_t>(dig_H5) *
         v_x1_u32r)) + static_cast<int32_t>(16384)) >> 15) * (((((((v_x1_u32r *
         static_cast<int32_t>(dig_H6)) >> 10) * (((v_x1_u32r * static_cast<int32_t>(dig_H3)) >> 11) +

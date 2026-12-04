@@ -133,7 +133,7 @@ BME280_Status_t bme_280<bus_t>::read_burst(uint8_t (&data)[8])
 
     return convert_status(status);
 }
-
+//inconsistent
 template <typename bus_t>
 BME280_Status_t bme_280<bus_t>::update_temp()
 {

@@ -6,6 +6,7 @@
 #define TEMP_MEAS_BIT   (1 << 0)
 #define PRESS_MEAS_BIT  (1 << 1)
 #define HUM_MEAS_BIT    (1 << 2)
+#define FORCED_MODE_BIT (1 << 6)
 #define MEAS_OCCURED    (1 << 7)
 
 
@@ -105,6 +106,9 @@ BME280_Status_t bme_280<bus_t>::make_meas()
     //to correct obtain t_fine value
     if (!(measure_flag_ & TEMP_MEAS_BIT))
         return BME280_Status_t::NOT_MEAS;
+
+    if (measure_flag_ & FORCED_MODE_BIT)
+        return forced_mode_meas();
 
     BME280_Status_t status;
     status = is_meas();
@@ -254,7 +258,6 @@ BME280_Status_t bme_280<bus_t>::config(const uint8_t hum_osrs, const uint8_t pre
         measure_flag_ |= TEMP_MEAS_BIT :
         measure_flag_ &= ~(TEMP_MEAS_BIT);
 
-
     (press_osrs) ?
         measure_flag_ |= PRESS_MEAS_BIT :
         measure_flag_ &= ~(PRESS_MEAS_BIT);
@@ -262,6 +265,9 @@ BME280_Status_t bme_280<bus_t>::config(const uint8_t hum_osrs, const uint8_t pre
     (hum_osrs) ?
         measure_flag_ |= HUM_MEAS_BIT :
         measure_flag_ &= ~(HUM_MEAS_BIT);
+    (mode == MODE_FORCED) ?
+        measure_flag_ |= FORCED_MODE_BIT :
+        measure_flag_ &= ~(FORCED_MODE_BIT);
 
     return BME280_Status_t::OK;
 }
@@ -367,5 +373,38 @@ uint32_t bme_280<bus_t>::compensate_hum(int32_t adc_hum)
 
     return static_cast<uint32_t>(v_x1_u32r >> 12);
 }
+
+template <typename bus_t>
+BME280_Status_t bme_280<bus_t>::forced_mode_meas()
+{
+    uint8_t ctrl_meas{};
+    auto status = bus_.mem_read_poll(
+        bme_addr_7bit_, CTRL_MEAS_ADDR, &ctrl_meas, 1U, 100U);
+    if (status != Bus_status_t::OK)
+        return convert_status(status);
+
+    ctrl_meas = static_cast<uint8_t>((ctrl_meas & 0xFCU) | MODE_FORCED);
+
+    status = bus_.mem_write_poll(
+        bme_addr_7bit_, CTRL_MEAS_ADDR, &ctrl_meas, 1U, 100U);
+    if (status != Bus_status_t::OK)
+        return convert_status(status);
+
+    HAL_Delay(10U); // Только для T/P/H oversampling ×1.
+    BME280_Status_t bme_status;
+    bme_status = read_burst(raw_data_);
+    if (bme_status != BME280_Status_t::OK)
+        return bme_status;
+
+    //update t_fine value
+    update_temp();
+    update_press();
+    update_hum();
+
+    measure_flag_ |= MEAS_OCCURED;
+
+    return bme_status;
+}
+
 
 #endif //BUSES_CPP_BME_280_TPP

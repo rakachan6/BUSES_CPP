@@ -42,6 +42,7 @@ private:
     BME280_Status_t update_temp();
     BME280_Status_t update_press();
     BME280_Status_t update_hum();
+    BME280_Status_t forced_mode_meas();
     int32_t compensate_temp(int32_t adc_temp);
     uint32_t compensate_press(int32_t adc_press);
     uint32_t compensate_hum(int32_t adc_hum);

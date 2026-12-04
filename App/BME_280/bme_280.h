@@ -15,6 +15,9 @@ enum class BME280_Status_t
     NO_SAMPLE
 };
 
+constexpr uint8_t   BME280_7BIT_ADDR = 0x76;
+
+
 template<typename bus_t>
 class bme_280
 {

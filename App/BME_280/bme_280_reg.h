@@ -2,8 +2,6 @@
 #define BUSES_CPP_BME_280_REG_H
 #include "cstdint"
 
-constexpr uint8_t   BME280_7BIT_ADDR = 0x76;
-
 constexpr uint8_t   T1_ADDR = 0x88;
 constexpr uint8_t   T2_ADDR = 0x8A;
 constexpr uint8_t   T3_ADDR = 0x8C;

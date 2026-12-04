@@ -9,6 +9,7 @@ enum class Bus_status_t
     OK,
     TIMEOUT,
     BUSY,
+    FREE,
     ERROR
 };
 
@@ -37,6 +38,7 @@ public:
                                 uint16_t length, uint32_t timeout);
     Bus_status_t mem_read_poll(uint16_t dev_addr, uint16_t mem_addr, uint8_t* data,
                                 uint16_t length, uint32_t timeout);
+    bool is_bus_free();
 private:
     bool is_stuck();
     void pin_restore();
@@ -52,6 +54,7 @@ private:
     uint32_t scl_pin_;
     uint32_t sda_pin_;
     uint8_t GPIO_AF_;
+    Bus_status_t bus_status = Bus_status_t::FREE;
 };
 
 #endif //BUSES_CPP_I2C_H

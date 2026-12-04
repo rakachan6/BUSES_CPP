@@ -39,9 +39,9 @@ private:
                             uint8_t sb_time, uint8_t iir_filter);
     BME280_Status_t read_calibration();
     BME280_Status_t read_burst(uint8_t (&data)[8]);
-    BME280_Status_t read_temp(uint8_t (&temp)[3]);
-    BME280_Status_t read_press(uint8_t (&press)[3]);
-    BME280_Status_t read_hum(uint8_t (&hum)[2]);
+    BME280_Status_t update_temp(uint8_t (&temp)[3]);
+    BME280_Status_t update_press(uint8_t (&press)[3]);
+    BME280_Status_t update_hum(uint8_t (&hum)[2]);
     int32_t compensate_temp(int32_t adc_temp);
     uint32_t compensate_press(int32_t adc_press);
     uint32_t compensate_hum(int32_t adc_hum);

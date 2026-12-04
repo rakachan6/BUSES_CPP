@@ -97,6 +97,7 @@ Bus_status_t I2C_bus::transmit_poll(uint16_t dev_addr, uint8_t* data,
     bus_status = Bus_status_t::BUSY;
     HAL_StatusTypeDef status;
     status = HAL_I2C_Master_Transmit(&i2c_bus_, dev_addr << 1U, data, length, timeout);
+    bus_status = Bus_status_t::FREE;
 
     return convert_status(status);
 }
@@ -109,6 +110,7 @@ Bus_status_t I2C_bus::receive_poll(uint16_t dev_addr, uint8_t* data,
     bus_status = Bus_status_t::BUSY;
     HAL_StatusTypeDef status;
     status = HAL_I2C_Master_Receive(&i2c_bus_, dev_addr << 1U, data, length, timeout);
+    bus_status = Bus_status_t::FREE;
 
     return convert_status(status);
 }
@@ -122,6 +124,7 @@ Bus_status_t I2C_bus::mem_write_poll(uint16_t dev_addr, uint16_t mem_addr, uint8
     HAL_StatusTypeDef status;
     status = HAL_I2C_Mem_Write(&i2c_bus_, dev_addr << 1U, mem_addr,
                     I2C_MEMADD_SIZE_8BIT, data, length, timeout);
+    bus_status = Bus_status_t::FREE;
 
     return convert_status(status);
 }
@@ -135,6 +138,7 @@ Bus_status_t I2C_bus::mem_read_poll(uint16_t dev_addr, uint16_t mem_addr, uint8_
     HAL_StatusTypeDef status;
     status = HAL_I2C_Mem_Read(&i2c_bus_, dev_addr << 1, mem_addr,
                     I2C_MEMADD_SIZE_8BIT, data, length, timeout);
+    bus_status = Bus_status_t::FREE;
 
     return convert_status(status);
 }
@@ -261,6 +265,29 @@ void HAL_I2C_MasterTxCpltCallback(I2C_HandleTypeDef *hi2c)
 }
 
 void HAL_I2C_MasterRxCpltCallback(I2C_HandleTypeDef *hi2c)
+{
+    if (hi2c->Instance == I2C1)
+    {
+        i2c_1.release_bus();
+    }
+}
+
+void HAL_I2C_MemTxCpltCallback(I2C_HandleTypeDef *hi2c)
+{
+    if (hi2c->Instance == I2C1)
+    {
+        i2c_1.release_bus();
+    }
+}
+void HAL_I2C_MemRxCpltCallback(I2C_HandleTypeDef *hi2c)
+{
+    if (hi2c->Instance == I2C1)
+    {
+        i2c_1.release_bus();
+    }
+}
+
+void HAL_I2C_ErrorCallback(I2C_HandleTypeDef *hi2c)
 {
     if (hi2c->Instance == I2C1)
     {

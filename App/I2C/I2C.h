@@ -10,7 +10,8 @@ enum class Bus_status_t
     TIMEOUT,
     BUSY,
     FREE,
-    ERROR
+    ERROR,
+    Recovery
 };
 
 

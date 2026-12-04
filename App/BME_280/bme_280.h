@@ -1,7 +1,7 @@
 #ifndef BUSES_CPP_BME_280_H
 #define BUSES_CPP_BME_280_H
-#include "I2C.h"
-
+#include "stm32f4xx.h"
+#include "bus_status.h"
 enum class BME280_Status_t
 {
     OK,

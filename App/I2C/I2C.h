@@ -3,17 +3,7 @@
 
 #include "stm32f4xx.h"
 #include "tim.h"
-
-enum class Bus_status_t
-{
-    OK,
-    TIMEOUT,
-    BUSY,
-    FREE,
-    ERROR,
-    Recovery
-};
-
+#include  "bus_status.h"
 
 class I2C_bus
 {

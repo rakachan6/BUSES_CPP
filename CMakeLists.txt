@@ -56,7 +56,8 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
         App/I2C/
         App/Tim/
         App/SWO/
-        App/BME_280
+        App/BME_280/
+        App/App/
 )
 
 # Add project symbols (macros)

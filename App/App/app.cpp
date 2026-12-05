@@ -22,17 +22,20 @@ void app_init()
         bme_280_print_error(status);
         Error_Handler();
     }
-
+    printf("BME 280 initialization success\n");
     tim_1.start_it();
+    bme280.make_meas();
 }
 
 void app_while()
 {
-    static double temp;
-    static double press;
-    static double hum;
+    static double temp = 0;
+    static double press = 0;
+    static double hum = 0;
+    bme280.make_meas();
     if (tim_flag)
     {
+        tim_flag = 0;
         if (bme280.get_temp(temp) == BME280_Status_t::OK)
             printf("%.02lf temperature\n", temp);
         if (bme280.get_press(press) == BME280_Status_t::OK)

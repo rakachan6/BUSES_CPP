@@ -38,6 +38,9 @@ add_executable(${CMAKE_PROJECT_NAME}
         App/SWO/swo.c
         App/App/app.cpp)
 
+# Enable floating number formatting
+target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -Wl,-u,_printf_float)
+
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 

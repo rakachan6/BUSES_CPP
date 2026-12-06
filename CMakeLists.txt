@@ -38,6 +38,8 @@ add_executable(${CMAKE_PROJECT_NAME}
         App/SWO/swo.c
         App/App/app.cpp
         App/printf/printf.c
+        App/SPI/spi.cpp
+        App/App/bus_status.cpp
 )
 
 # Add STM32CubeMX generated sources
@@ -61,7 +63,8 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
         App/SWO/
         App/BME_280/
         App/App/
-        App/printf
+        App/printf/
+        App/SPI/
 )
 
 # Add project symbols (macros)

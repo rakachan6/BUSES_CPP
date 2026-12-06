@@ -1,9 +1,9 @@
 #include "app.h"
-
 #include "bme_280.h"
 #include "I2C.h"
 #include "main.h"
-#include <iostream>
+#include "printf.h"
+
 extern I2C_bus i2c_1;
 extern tim tim_1;
 bme_280<I2C_bus> bme280(i2c_1, BME280_7BIT_ADDR);

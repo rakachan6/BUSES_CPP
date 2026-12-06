@@ -36,10 +36,9 @@ add_executable(${CMAKE_PROJECT_NAME}
         App/I2C/I2C.cpp
         App/Tim/tim.cpp
         App/SWO/swo.c
-        App/App/app.cpp)
-
-# Enable floating number formatting
-target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -Wl,-u,_printf_float)
+        App/App/app.cpp
+        App/printf/printf.c
+)
 
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
@@ -62,6 +61,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
         App/SWO/
         App/BME_280/
         App/App/
+        App/printf
 )
 
 # Add project symbols (macros)

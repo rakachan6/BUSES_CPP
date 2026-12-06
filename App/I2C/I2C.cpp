@@ -254,18 +254,6 @@ Bus_status_t I2C_bus::exec_stop_condition()
     return Bus_status_t::OK;
 }
 
-Bus_status_t I2C_bus::convert_status(HAL_StatusTypeDef hal_status)
-{
-    switch (hal_status)
-    {
-    case HAL_OK:        return Bus_status_t::OK;
-    case HAL_TIMEOUT:   return Bus_status_t::TIMEOUT;
-    case HAL_BUSY:      return Bus_status_t::BUSY;
-    case HAL_ERROR:     return Bus_status_t::ERROR;
-    default:            return Bus_status_t::ERROR;
-    }
-}
-
 void HAL_I2C_MasterTxCpltCallback(I2C_HandleTypeDef *hi2c)
 {
     if (hi2c->Instance == I2C1)

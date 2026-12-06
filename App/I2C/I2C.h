@@ -3,7 +3,7 @@
 
 #include "stm32f4xx.h"
 #include "tim.h"
-#include  "bus_status.h"
+#include "bus_status.h"
 
 class I2C_bus
 {
@@ -37,7 +37,6 @@ private:
     void pin_release();
     Bus_status_t exec_recover_clock();
     Bus_status_t exec_stop_condition();
-    static Bus_status_t convert_status(HAL_StatusTypeDef hal_status);
 
     I2C_HandleTypeDef& i2c_bus_;
     tim& recovery_tim_;

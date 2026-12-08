@@ -2,8 +2,8 @@
 #define BUSES_CPP_W25Q128_REG_H
 #include <cstdint>
 
-constexpr uint32_t MEMORY_SIZE =            0xFFFFFF;
-constexpr uint16_t PAGE_SIZE =              0xFF;
+constexpr uint32_t MEMORY_SIZE =            0x01000000;
+constexpr uint16_t PAGE_SIZE =              256U;
 
 constexpr uint8_t WRITE_ENABLE_CMD =        0x06;
 constexpr uint8_t WRITE_DISABLE_CMD =       0x04;

@@ -17,7 +17,7 @@ W25Q128_Status_t w25q128::write_disable()
 W25Q128_Status_t w25q128::read_manufacturer_id(uint8_t data[2])
 {
     Bus_status_t status;
-    uint8_t cmd[6];
+    uint8_t cmd[6] = {0};
     cmd[0] = MANUFACTURER_ID_CMD;
     uint8_t received_data[6];
     cs_select_guard selected(*cs_port_, cs_pin_);
@@ -47,9 +47,7 @@ W25Q128_Status_t w25q128::read_jedec_id(uint8_t data[3])
 W25Q128_Status_t w25q128::read_data_poll(uint32_t addr, uint8_t *data,
                                 uint32_t len, uint32_t timeout_ms)
 {
-    if (addr > MEMORY_SIZE)
-        return W25Q128_Status_t::BAD_ADDR;
-    if ((addr + len) > MEMORY_SIZE)
+    if (addr >= MEMORY_SIZE || len > MEMORY_SIZE - addr)
         return W25Q128_Status_t::BAD_ADDR;
 
     Bus_status_t status;

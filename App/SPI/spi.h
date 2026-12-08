@@ -21,4 +21,19 @@ private:
     SPI_HandleTypeDef& spi_bus_;
 };
 
+class cs_select_guard
+{
+public:
+    cs_select_guard(GPIO_TypeDef& cs_gpio, uint16_t cs_pin);
+    ~cs_select_guard();
+    cs_select_guard(const cs_select_guard& other) = delete;
+    cs_select_guard(cs_select_guard&& other) = delete;
+    cs_select_guard& operator = (const cs_select_guard& other) = delete;
+    cs_select_guard& operator = (cs_select_guard&& other) = delete;
+
+private:
+    GPIO_TypeDef& cs_gpio_;
+    uint16_t cs_pin_;
+};
+
 #endif //BUSES_CPP_SPI_H

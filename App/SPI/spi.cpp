@@ -60,3 +60,13 @@ bool SPI_bus::is_bus_free() const
 {
     return HAL_SPI_GetState(&spi_bus_) == HAL_SPI_STATE_READY;
 }
+
+cs_select_guard::cs_select_guard(GPIO_TypeDef& cs_gpio, uint16_t cs_pin) :
+            cs_gpio_(cs_gpio), cs_pin_(cs_pin)
+{
+    HAL_GPIO_WritePin(&cs_gpio_, cs_pin_, GPIO_PIN_RESET);
+}
+cs_select_guard::~cs_select_guard()
+{
+    HAL_GPIO_WritePin(&cs_gpio_, cs_pin_, GPIO_PIN_SET);
+}

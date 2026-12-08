@@ -20,7 +20,7 @@ constexpr uint8_t RESET_CMD =               0x99;
 constexpr uint8_t READ_STATUS_REG1_CMD =    0x05;
 
 constexpr uint8_t PAGE_PROGRAM_TIMEOUT_MS = 3;
-constexpr uint16_t SECTOR_ERASE_TIMEPUT_MS = 400;
+constexpr uint16_t SECTOR_ERASE_TIMEOUT_MS = 400;
 constexpr uint16_t BLOCK_ERASE_32KB_TIMEOUT_MS = 1600;
 constexpr uint16_t BLOCK_ERASE_64KB_TIMEOUT_MS = 2000;
 constexpr uint32_t CHIP_ERASE_TIMEOUT_MS = 200000; //200 seconds

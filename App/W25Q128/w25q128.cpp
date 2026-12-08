@@ -22,6 +22,8 @@ W25Q128_Status_t w25q128::read_manufacturer_id(uint8_t data[2])
     uint8_t received_data[6];
     cs_select_guard selected(*cs_port_, cs_pin_);
     status = spi_bus_.transmit_receive_poll(cmd, received_data, 6U, 50U);
+    if (status != Bus_status_t::OK)
+        return convert_status(status);
     //described in datasheet
     data[0] = received_data[4];
     data[1] = received_data[5];
@@ -32,10 +34,9 @@ W25Q128_Status_t w25q128::read_manufacturer_id(uint8_t data[2])
 W25Q128_Status_t w25q128::read_jedec_id(uint8_t data[3])
 {
     Bus_status_t status;
-    uint8_t cmd[4];
-    cmd[0] = JEDEC_ID_CMD;
+    uint8_t cmd = JEDEC_ID_CMD;
     cs_select_guard selected(*cs_port_, cs_pin_);
-    status = spi_bus_.transmit_poll(cmd, sizeof(cmd), 50U);
+    status = spi_bus_.transmit_poll(&cmd, 1U, 50U);
     if (status != Bus_status_t::OK)
         return convert_status(status);
 
@@ -74,7 +75,7 @@ W25Q128_Status_t w25q128::write_page_no_wrap_up_poll(uint32_t addr, const uint8_
         return W25Q128_Status_t::BAD_ADDR;
     if ((addr + len) > MEMORY_SIZE)
         return W25Q128_Status_t::BAD_ADDR;
-    if (((addr % PAGE_SIZE) + addr) > PAGE_SIZE)
+    if (len > PAGE_SIZE - (addr % PAGE_SIZE))
         return W25Q128_Status_t::BAD_ADDR;
 
     uint8_t cmd[4] = {
@@ -92,6 +93,9 @@ W25Q128_Status_t w25q128::write_page_no_wrap_up_poll(uint32_t addr, const uint8_
         Bus_status_t status;
         cs_select_guard selected(*cs_port_, cs_pin_);
         status = spi_bus_.transmit_poll(cmd, sizeof(cmd), 10U);
+        if (status != Bus_status_t::OK)
+            return convert_status(status);
+        status = spi_bus_.transmit_poll(data, len, timeout_ms);
         if (status != Bus_status_t::OK)
             return convert_status(status);
     }
@@ -138,7 +142,7 @@ W25Q128_Status_t w25q128::sector_erase_4kb(uint32_t addr)
             return convert_status(status);
     }
 
-    return wait_ready(SECTOR_ERASE_4KB_CMD);
+    return wait_ready(SECTOR_ERASE_TIMEOUT_MS);
 }
 
 W25Q128_Status_t w25q128::block_erase_32kb(uint32_t addr)
@@ -217,18 +221,17 @@ W25Q128_Status_t w25q128::chip_erase()
 W25Q128_Status_t w25q128::reset()
 {
     uint8_t cmd = ENABLE_RESET_CMD;
-    W25Q128_Status_t flash_status;
-    flash_status = write_enable();
-    if (flash_status != W25Q128_Status_t::OK)
-        return flash_status;
 
     Bus_status_t status;
-    cs_select_guard selected(*cs_port_, cs_pin_);
-    status = spi_bus_.transmit_poll(&cmd, sizeof(cmd), 10U);
-    if (status != Bus_status_t::OK)
-        return convert_status(status);
+    {
+        cs_select_guard selected(*cs_port_, cs_pin_);
+        status = spi_bus_.transmit_poll(&cmd, sizeof(cmd), 10U);
+        if (status != Bus_status_t::OK)
+            return convert_status(status);
+    }
 
     cmd = RESET_CMD;
+    cs_select_guard selected(*cs_port_, cs_pin_);
     return convert_status(
         spi_bus_.transmit_poll(&cmd, sizeof(cmd), 10U));
 }
@@ -270,6 +273,7 @@ W25Q128_Status_t w25q128::convert_status(Bus_status_t status)
     case Bus_status_t::OK: return W25Q128_Status_t::OK;
     case Bus_status_t::BUSY: return W25Q128_Status_t::BUSY;
     case Bus_status_t::ERROR: return W25Q128_Status_t::ERROR;
+    case Bus_status_t::TIMEOUT: return W25Q128_Status_t::TIMEOUT;
     default: return W25Q128_Status_t::ERROR;
     }
 }

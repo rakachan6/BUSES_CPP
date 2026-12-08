@@ -7,7 +7,7 @@
 extern I2C_bus i2c_1;
 extern tim tim_1;
 bme_280<I2C_bus> bme280(i2c_1, BME280_7BIT_ADDR);
-uint8_t tim_flag = 0U;
+volatile uint8_t tim_flag = 0U;
 
 void bme_280_print_error(BME280_Status_t status);
 

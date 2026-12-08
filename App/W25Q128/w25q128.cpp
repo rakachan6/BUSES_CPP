@@ -85,9 +85,7 @@ W25Q128_Status_t w25q128::read_data_poll(uint32_t addr, uint8_t *data,
 W25Q128_Status_t w25q128::write_page_no_wrap_up_poll(uint32_t addr, const uint8_t *data,
                                 uint16_t len, uint32_t timeout_ms)
 {
-    if (addr >= MEMORY_SIZE)
-        return W25Q128_Status_t::BAD_ADDR;
-    if ((addr + len) >= MEMORY_SIZE)
+    if (addr >= MEMORY_SIZE || len > MEMORY_SIZE - addr)
         return W25Q128_Status_t::BAD_ADDR;
     if (len > PAGE_SIZE - (addr % PAGE_SIZE))
         return W25Q128_Status_t::BAD_ADDR;
